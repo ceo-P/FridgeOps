@@ -1,4 +1,4 @@
-#define border 5000
+#define border 30000
 
 unsigned long startTime = 0;
 
@@ -18,15 +18,12 @@ void loop() {
     }
 
     unsigned long currentTime = millis();
-    Serial.print("current ");
-    Serial.println(currentTime);
-    Serial.print("start ");
-    Serial.println(startTime);
+
     int status = open_status(currentTime, startTime);
 
     if (status == 1) {
       Serial.println("open");
-    }
+    } 
   } else {
     startTime = 0;
   }
