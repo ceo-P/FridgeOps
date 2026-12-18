@@ -1,6 +1,14 @@
+#include <WiFi.h>
+#include <WebServer.h>
+#include <web_page.h>
+#include <arduino_secrets.h>
+
 #define ALERT_TIME 60000
 #define WARNING_TIME 30000
-#define PIN 24
+#define PIN 24  //使用するボードによって変更される
+
+const char* ssid = SSID;
+const char* password = PASS;
 
 enum DoorStatus {
   CLOSED,
@@ -8,15 +16,44 @@ enum DoorStatus {
   WARNING,
   ALERT
 };
+
 DoorStatus previousStatus = CLOSED;
 unsigned long startTime = 0;
+
+WebServer server(8080);
 
 void setup() {
   Serial.begin(115200);
   pinMode(PIN, INPUT_PULLUP);
+
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.println("connecting");
+  }
+  Serial.println("Connected");
+  Serial.print("IP Address: ");
+  Serial.println(WiFi.localIP());
+
+  server.on("/", HTTP_GET, []() {
+    Serial.println("GET /api/status");
+    server.send_P(200, "text/html", WEB_PAGE);
+  });
+
+  server.on("/api/status", HTTP_GET, []() {
+    Serial.println("GET /api/status");
+    String json = "{\"status\":" + String((int)previousStatus) + "}";
+    server.send(200, "application/json", json);
+  });
+  server.begin();
 }
 
 void loop() {
+  server.handleClient();
+  sensor_monitor();
+}
+
+void sensor_monitor() {
   unsigned long currentTime = millis();
   bool isOpen = digitalRead(PIN) == HIGH;
 
