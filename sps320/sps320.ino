@@ -1,5 +1,6 @@
 #include <WiFi.h>
 #include <WebServer.h>
+#include <web_page.h>
 #include <arduino_secrets.h>
 
 #define ALERT_TIME 60000
@@ -15,6 +16,7 @@ enum DoorStatus {
   WARNING,
   ALERT
 };
+
 DoorStatus previousStatus = CLOSED;
 unsigned long startTime = 0;
 
@@ -30,10 +32,17 @@ void setup() {
     Serial.println("connecting");
   }
   Serial.println("Connected");
+  Serial.print("IP Address: ");
+  Serial.println(WiFi.localIP());
+
+  server.on("/", HTTP_GET, []() {
+    Serial.println("GET /api/status");
+    server.send_P(200, "text/html", WEB_PAGE);
+  });
 
   server.on("/api/status", HTTP_GET, []() {
     Serial.println("GET /api/status");
-    String json = "{\"status\":" + String(previousStatus) + "}";
+    String json = "{\"status\":" + String((int)previousStatus) + "}";
     server.send(200, "application/json", json);
   });
   server.begin();
