@@ -5,7 +5,8 @@
 
 #define ALERT_TIME 60000
 #define WARNING_TIME 30000
-#define PIN 24  //使用するボードによって変更される
+#define SPS_PIN 24  //使用するボードによって変更される
+#define BUZZER_PIN 24  //使用するボードによって変更される
 
 const char* ssid = SSID;
 const char* password = PASS;
@@ -88,6 +89,23 @@ DoorStatus get_status(bool isOpen, unsigned long currentTime) {
 }
 
 void handle_status(DoorStatus status) {
+  switch (status) {
+    case CLOSED:
+      Serial.println("Door closed");
+      break;
+    case OPEN:
+      Serial.println("Door opened");
+      break;
+    case WARNING:
+      Serial.println("30s after opening");
+      break;
+    case ALERT:
+      Serial.println("60s after opening");
+      break;
+  }
+}
+
+void buzzer_status(DoorStatus status) {
   switch (status) {
     case CLOSED:
       Serial.println("Door closed");
