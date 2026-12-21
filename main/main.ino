@@ -6,7 +6,7 @@
 #define ALERT_TIME 60000
 #define WARNING_TIME 30000
 #define SPS_PIN 24  //使用するボードによって変更される
-#define BUZZER_PIN 24  //使用するボードによって変更される
+#define BUZZER_PIN 27  //使用するボードによって変更される
 
 const char* ssid = SSID;
 const char* password = PASS;
@@ -18,14 +18,17 @@ enum DoorStatus {
   ALERT
 };
 
+bool buzzerState = false;
 DoorStatus previousStatus = CLOSED;
 unsigned long startTime = 0;
+unsigned long buzzer_startTime = 0;
 
 WebServer server(8080);
 
 void setup() {
   Serial.begin(115200);
-  pinMode(PIN, INPUT_PULLUP);
+  pinMode(SPS_PIN, INPUT_PULLUP);
+  pinMode(BUZZER_PIN, OUTPUT);
 
   WiFi.begin(ssid, password);
   while (WiFi.status() != WL_CONNECTED) {
@@ -56,7 +59,7 @@ void loop() {
 
 void sensor_monitor() {
   unsigned long currentTime = millis();
-  bool isOpen = digitalRead(PIN) == HIGH;
+  bool isOpen = digitalRead(SPS_PIN) == HIGH;
 
   if (isOpen && previousStatus == CLOSED) {
     startTime = millis();
@@ -68,6 +71,8 @@ void sensor_monitor() {
     handle_status(status);
     previousStatus = status;
   }
+
+  buzzer_status(status);
 
   delay(100);
 }
@@ -108,16 +113,24 @@ void handle_status(DoorStatus status) {
 void buzzer_status(DoorStatus status) {
   switch (status) {
     case CLOSED:
-      Serial.println("Door closed");
-      break;
     case OPEN:
-      Serial.println("Door opened");
+  digitalWrite(BUZZER_PIN, LOW);
+  buzzerState = false;
+  buzzer_startTime = millis();
       break;
     case WARNING:
-      Serial.println("30s after opening");
+      if (millis() - buzzer_startTime >= 500) {
+      buzzer_startTime = millis();
+      buzzerState = !buzzerState;        
+      digitalWrite(BUZZER_PIN,buzzerState);
+      }
       break;
     case ALERT:
-      Serial.println("60s after opening");
+      if (millis() - buzzer_startTime >= 500) {
+        buzzer_startTime = millis();
+        buzzerState = !buzzerState;
+        digitalWrite(BUZZER_PIN,buzzerState);
+      }      
       break;
   }
 }
