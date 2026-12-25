@@ -72,5 +72,4 @@ GPIO24は内部プルアップ抵抗を使用します。
 ## 回路構成
 
 以下の通りに配線を行います。
-<img width="671" height="470" alt="esp32ver1 drawio" src="https://github.com/user-attachments/assets/5887c835-b826-4414-9465-ee13a1c9ea2e" />
-
+![](assets/circuit.png)
