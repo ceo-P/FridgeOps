@@ -126,7 +126,7 @@ void buzzer_status(DoorStatus status) {
       }
       break;
     case ALERT:
-      if (millis() - buzzer_startTime >= 500) {
+      if (millis() - buzzer_startTime >= 300) {
         buzzer_startTime = millis();
         buzzerState = !buzzerState;
         digitalWrite(BUZZER_PIN,buzzerState);
