@@ -5,7 +5,7 @@
 
 #define ALERT_TIME 60000
 #define WARNING_TIME 30000
-#define SPS_PIN 24  //使用するボードによって変更される
+#define SPS_PIN 24     //使用するボードによって変更される
 #define BUZZER_PIN 27  //使用するボードによって変更される
 
 const char* ssid = SSID;
@@ -114,23 +114,23 @@ void buzzer_status(DoorStatus status) {
   switch (status) {
     case CLOSED:
     case OPEN:
-  digitalWrite(BUZZER_PIN, LOW);
-  buzzerState = false;
-  buzzer_startTime = millis();
+      digitalWrite(BUZZER_PIN, LOW);
+      buzzerState = false;
+      buzzer_startTime = millis();
       break;
     case WARNING:
       if (millis() - buzzer_startTime >= 500) {
-      buzzer_startTime = millis();
-      buzzerState = !buzzerState;        
-      digitalWrite(BUZZER_PIN,buzzerState);
+        buzzer_startTime = millis();
+        buzzerState = !buzzerState;
+        digitalWrite(BUZZER_PIN, buzzerState);
       }
       break;
     case ALERT:
       if (millis() - buzzer_startTime >= 300) {
         buzzer_startTime = millis();
         buzzerState = !buzzerState;
-        digitalWrite(BUZZER_PIN,buzzerState);
-      }      
+        digitalWrite(BUZZER_PIN, buzzerState);
+      }
       break;
   }
 }
