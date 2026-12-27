@@ -4,7 +4,6 @@
 #include <WiFiClientSecure.h>
 #include <MQTTClient.h>
 #include <ArduinoJson.h>
-#include <arduino_secrets.h>
 #include <secrets.h>
 
 #define ALERT_TIME 60000
@@ -12,14 +11,10 @@
 #define SPS_PIN 24     //使用するボードによって変更される
 #define BUZZER_PIN 27  //使用するボードによって変更される
 
-#define AWS_IOT_PUBLISH_TOPIC "esp32/pub"
-#define AWS_IOT_SUBSCRIBE_TOPIC "esp32/sub"
+#define AWS_IOT_PUBLISH_TOPIC "FridgeOps/pub"
 
 WiFiClientSecure net = WiFiClientSecure();
 MQTTClient client = MQTTClient(256);
-
-const char* ssid = SSID;
-const char* password = PASS;
 
 enum DoorStatus {
   CLOSED,
@@ -52,16 +47,11 @@ void setWIFI() {
 }
 
 void connectAWS() {
-  // Configure WiFiClientSecure to use the AWS IoT device credentials
   net.setCACert(AWS_CERT_CA);
   net.setCertificate(AWS_CERT_CRT);
   net.setPrivateKey(AWS_CERT_PRIVATE);
 
-  // Connect to the MQTT broker on the AWS endpoint we defined earlier
   client.begin(AWS_IOT_ENDPOINT, 8883, net);
-
-  // Create a message handler
-  client.onMessage(messageHandler);
 
   Serial.print("Connecting to AWS IOT");
   Serial.println(THINGNAME);
@@ -75,9 +65,6 @@ void connectAWS() {
     Serial.println("AWS IoT Timeout!");
     return;
   }
-
-  // Subscribe to a topic
-  client.subscribe(AWS_IOT_SUBSCRIBE_TOPIC);
 
   Serial.println("AWS IoT Connected!");
 }
@@ -96,14 +83,7 @@ void messageHandler(String& topic, String& payload) {
   Serial.println("incoming: " + topic + " - " + payload);
 }
 
-void setup() {
-  Serial.begin(115200);
-  pinMode(SPS_PIN, INPUT_PULLUP);
-  pinMode(BUZZER_PIN, OUTPUT);
-
-  setWIFI();
-  connectAWS();
-
+void setSERVER() {
   server.on("/", HTTP_GET, []() {
     Serial.println("GET /api/status");
     server.send_P(200, "text/html", WEB_PAGE);
@@ -117,9 +97,18 @@ void setup() {
   server.begin();
 }
 
+void setup() {
+  Serial.begin(115200);
+  pinMode(SPS_PIN, INPUT_PULLUP);
+  pinMode(BUZZER_PIN, OUTPUT);
+
+  setWIFI();
+  connectAWS();
+  setSERVER();
+}
+
 void loop() {
   server.handleClient();
-  //publishMessage();
   client.loop();
   sensor_monitor();
 }
@@ -136,14 +125,14 @@ void sensor_monitor() {
 
   if (status != previousStatus) {
     handle_status(status);
+
     if ((status == ALERT) || (previousStatus == ALERT && status == CLOSED)) {
       publishMessage(status);
     }
 
     previousStatus = status;
-    Serial.println(previousStatus);
-    Serial.println(status);
   }
+
   buzzer_status(status);
 
   delay(100);
