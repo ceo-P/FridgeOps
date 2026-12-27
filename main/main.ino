@@ -36,7 +36,7 @@ unsigned long buzzer_startTime = 0;
 WebServer server(8080);
 
 
-void connectAWS() {
+void setWIFI() {
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
@@ -49,7 +49,9 @@ void connectAWS() {
 
   Serial.print("IP Address: ");
   Serial.println(WiFi.localIP());
+}
 
+void connectAWS() {
   // Configure WiFiClientSecure to use the AWS IoT device credentials
   net.setCACert(AWS_CERT_CA);
   net.setCertificate(AWS_CERT_CRT);
@@ -99,6 +101,7 @@ void setup() {
   pinMode(SPS_PIN, INPUT_PULLUP);
   pinMode(BUZZER_PIN, OUTPUT);
 
+  setWIFI();
   connectAWS();
 
   server.on("/", HTTP_GET, []() {
