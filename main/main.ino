@@ -1,12 +1,22 @@
 #include <WiFi.h>
 #include <WebServer.h>
 #include <web_page.h>
+#include <WiFiClientSecure.h>
+#include <MQTTClient.h>
+#include <ArduinoJson.h>
 #include <arduino_secrets.h>
+#include <secrets.h>
 
 #define ALERT_TIME 60000
 #define WARNING_TIME 30000
 #define SPS_PIN 24     //使用するボードによって変更される
 #define BUZZER_PIN 27  //使用するボードによって変更される
+
+#define AWS_IOT_PUBLISH_TOPIC "esp32/pub"
+#define AWS_IOT_SUBSCRIBE_TOPIC "esp32/sub"
+
+WiFiClientSecure net = WiFiClientSecure();
+MQTTClient client = MQTTClient(256);
 
 const char* ssid = SSID;
 const char* password = PASS;
@@ -25,19 +35,71 @@ unsigned long buzzer_startTime = 0;
 
 WebServer server(8080);
 
+
+void connectAWS() {
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+
+  Serial.println("Connecting to Wi-Fi");
+
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+
+  Serial.print("IP Address: ");
+  Serial.println(WiFi.localIP());
+
+  // Configure WiFiClientSecure to use the AWS IoT device credentials
+  net.setCACert(AWS_CERT_CA);
+  net.setCertificate(AWS_CERT_CRT);
+  net.setPrivateKey(AWS_CERT_PRIVATE);
+
+  // Connect to the MQTT broker on the AWS endpoint we defined earlier
+  client.begin(AWS_IOT_ENDPOINT, 8883, net);
+
+  // Create a message handler
+  client.onMessage(messageHandler);
+
+  Serial.print("Connecting to AWS IOT");
+  Serial.println(THINGNAME);
+
+  while (!client.connect(THINGNAME)) {
+    Serial.print(".");
+    delay(100);
+  }
+
+  if (!client.connected()) {
+    Serial.println("AWS IoT Timeout!");
+    return;
+  }
+
+  // Subscribe to a topic
+  client.subscribe(AWS_IOT_SUBSCRIBE_TOPIC);
+
+  Serial.println("AWS IoT Connected!");
+}
+
+void publishMessage(DoorStatus status) {
+  StaticJsonDocument<200> doc;
+  doc["time"] = millis();
+  doc["Door_Status"] = status;
+  char jsonBuffer[512];
+  serializeJson(doc, jsonBuffer);  // print to client
+
+  client.publish(AWS_IOT_PUBLISH_TOPIC, jsonBuffer);
+}
+
+void messageHandler(String& topic, String& payload) {
+  Serial.println("incoming: " + topic + " - " + payload);
+}
+
 void setup() {
   Serial.begin(115200);
   pinMode(SPS_PIN, INPUT_PULLUP);
   pinMode(BUZZER_PIN, OUTPUT);
 
-  WiFi.begin(ssid, password);
-  while (WiFi.status() != WL_CONNECTED) {
-    delay(500);
-    Serial.println("connecting");
-  }
-  Serial.println("Connected");
-  Serial.print("IP Address: ");
-  Serial.println(WiFi.localIP());
+  connectAWS();
 
   server.on("/", HTTP_GET, []() {
     Serial.println("GET /api/status");
@@ -54,6 +116,8 @@ void setup() {
 
 void loop() {
   server.handleClient();
+  //publishMessage();
+  client.loop();
   sensor_monitor();
 }
 
@@ -69,9 +133,14 @@ void sensor_monitor() {
 
   if (status != previousStatus) {
     handle_status(status);
-    previousStatus = status;
-  }
+    if ((status == ALERT) || (previousStatus == ALERT && status == CLOSED)) {
+      publishMessage(status);
+    }
 
+    previousStatus = status;
+    Serial.println(previousStatus);
+    Serial.println(status);
+  }
   buzzer_status(status);
 
   delay(100);
