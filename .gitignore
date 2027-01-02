@@ -1,0 +1,27 @@
+# Build artifacts
+build/
+*.hex
+*.elf
+*.bin
+*.map
+*.o
+*.a
+*.eep
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+.env.*
+!.env.example
+secrets.h
+arduino_secrets.h
+
+# Logs
+*.log
